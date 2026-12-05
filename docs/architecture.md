@@ -14,4 +14,6 @@ The backend owns reservation, occupancy, order, billing, and payment rules. Pers
 
 ## Tooling and quality
 
-The frontend uses npm and Vitest. The backend uses Maven, JUnit, Mockito, and JaCoCo. Each application must reach at least 81% unit-test line coverage, measured separately. The frontend uses Node.js 24.23.0 and npm 11.21.3. Backend runtime versions and setup commands are pending initialization and verification.
+The frontend uses Node.js 24.23.0, npm 11.21.3, and Vitest. The Memo backend uses Temurin Java 25 and Spring Boot 4.2.0. Maven Wrapper 3.3.4 pins Maven 3.9.12. Spring Boot manages the backend's JUnit and Mockito versions. JaCoCo 0.8.16 reports coverage across all production classes. Each application must reach at least 81% unit-test line coverage, measured separately.
+
+Memo binds to `127.0.0.1:8080` by default. `GET /api/status` reports web availability. R0-04 will add database readiness to that contract. See the [README](../README.md) for build and startup commands.
