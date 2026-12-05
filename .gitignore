@@ -1,4 +1,5 @@
 # Local environment and Compose overrides
+/environment/
 .env
 .env.*
 !.env.example

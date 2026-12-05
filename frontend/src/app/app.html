@@ -10,4 +10,7 @@
     >
   </nav>
 </mat-toolbar>
-<main><router-outlet /></main>
+<main>
+  <p class="database-status" role="status">Database: {{ databaseStatus() }}</p>
+  <router-outlet />
+</main>

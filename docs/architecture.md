@@ -16,4 +16,8 @@ The backend owns reservation, occupancy, order, billing, and payment rules. Pers
 
 The frontend uses Node.js 24.23.0, npm 11.21.3, and Vitest. The Memo backend uses Temurin Java 25 and Spring Boot 4.2.0. Maven Wrapper 3.3.4 pins Maven 3.9.12. Spring Boot manages the backend's JUnit and Mockito versions. JaCoCo 0.8.16 reports coverage across all production classes. Each application must reach at least 81% unit-test line coverage, measured separately.
 
-Memo binds to `127.0.0.1:8080` by default. `GET /api/status` reports web availability. R0-04 will add database readiness to that contract. See the [README](../README.md) for build and startup commands.
+## Local integration
+
+Docker Compose runs MySQL 8.4.13.1 with a named volume and publishes it to `127.0.0.1:3307` by default. The host-run backend uses the database-scoped non-root account configured in the local environment. Flyway owns schema changes and applies migrations at startup. V1 verifies the connection with `SELECT 1` and leaves only Flyway's schema history table. Hibernate schema generation and Flyway clean are disabled.
+
+Memo binds to `127.0.0.1:8080` by default. The Angular development server proxies the shell's relative status request to the backend. The [status endpoint](api.md) reports whether the running backend can query MySQL. See the [README](../README.md) for build and startup commands.
