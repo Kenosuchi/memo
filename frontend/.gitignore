@@ -1,0 +1,5 @@
+# npm dependencies and Angular output
+node_modules/
+.angular/
+dist/
+coverage/

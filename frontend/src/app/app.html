@@ -1,0 +1,13 @@
+<mat-toolbar>
+  <span>Restaurant</span>
+  <nav aria-label="Main navigation">
+    <a
+      mat-button
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      >Home</a
+    >
+  </nav>
+</mat-toolbar>
+<main><router-outlet /></main>
