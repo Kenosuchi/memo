@@ -12,7 +12,8 @@
     "build": "ng build",
     "lint": "eslint .",
     "format:check": "prettier --check .",
-    "test:coverage": "ng test --watch=false --coverage"
+    "test": "ng test --watch=false --coverage && node scripts/check-coverage.mjs",
+    "test:coverage": "npm test"
   },
   "dependencies": {
     "@angular/common": "21.2.27",

@@ -84,9 +84,43 @@
                                             <value>COVEREDRATIO</value>
                                             <minimum>0.81</minimum>
                                         </limit>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>TOTALCOUNT</value>
+                                            <minimum>1</minimum>
+                                        </limit>
                                     </limits>
                                 </rule>
                             </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>require-coverage-reports</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <!-- JaCoCo may skip report and check when execution data is missing. -->
+                                <fail message="JaCoCo execution data and HTML and XML coverage reports must exist and be nonempty.">
+                                    <condition>
+                                        <not>
+                                            <and>
+                                                <length file="${project.build.directory}/jacoco.exec" length="0" when="greater"/>
+                                                <length file="${project.reporting.outputDirectory}/jacoco/index.html" length="0" when="greater"/>
+                                                <length file="${project.reporting.outputDirectory}/jacoco/jacoco.xml" length="0" when="greater"/>
+                                            </and>
+                                        </not>
+                                    </condition>
+                                </fail>
+                            </target>
                         </configuration>
                     </execution>
                 </executions>
