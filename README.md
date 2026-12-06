@@ -20,11 +20,9 @@ A single-restaurant application for learning full-stack engineering. The intende
 
 ## Local setup
 
-### Frontend
+Use Node.js 24.23.0, npm 11.21.3, Temurin Java 25.0.4+7, and Docker with the Compose plugin. Check the active versions with `node --version`, `npm --version`, `java -version`, and `docker compose version`. The Maven Wrapper downloads Maven 3.9.12 on first use. The first setup needs access to the npm registry, Maven Central, and Docker Hub.
 
-The frontend uses Node.js 24.23.0 and npm 11.21.3. From `frontend/`, run `npm ci`, then use `npm start` to serve the application at `http://localhost:4200`. The development server proxies `/api/status` to the backend at `127.0.0.1:8080`.
-
-### MySQL
+### 1. Start MySQL
 
 From the repository root, create a local environment file on first setup.
 
@@ -33,22 +31,20 @@ mkdir -p environment
 cp infra/.env.example environment/.env
 ```
 
-Set distinct local passwords in `environment/.env` before starting MySQL. Keep the file in shell assignment format so Docker Compose and the backend launch commands can both read it. The `environment/` directory is ignored by Git.
+Replace both password placeholders with distinct local values before starting MySQL. Keep the file in shell assignment format so Docker Compose and the backend launch commands can both read it. The `environment/` directory is ignored by Git.
 
 ```sh
 docker compose --env-file environment/.env -f infra/compose.yaml up -d --wait
 ```
 
-MySQL publishes to `127.0.0.1:3307` by default. Set `MYSQL_PORT` in `environment/.env` to use another port. The named volume persists across restarts. The image creates the application database and non-root account on first initialization of that volume.
+Wait for MySQL to become healthy. The `mysql:8.4.13.1` container publishes to `127.0.0.1:3307` by default. Set `MYSQL_PORT` in `environment/.env` to use another host port. The image creates the application database and non-root account when it initializes the named volume. The volume persists across restarts.
 
-### Backend
+### 2. Build and start the backend
 
-Use Temurin Java 25.0.4+7. From `backend/`, run `./mvnw test` for tests or `./mvnw clean verify` to build the executable JAR and check coverage. The Maven Wrapper downloads Maven 3.9.12 on first use.
-
-Start MySQL first. From `backend/`, run the following after building the JAR. The subshell exports the database settings for this launch only and removes the root password from the application environment.
+In a separate terminal, run the following from `backend/`. The build creates the executable JAR and enforces the backend coverage gate. The subshell exports the database settings for this launch only and removes the root password from the application environment.
 
 ```sh
-(
+./mvnw --batch-mode --no-transfer-progress clean verify && (
   set -a
   . ../environment/.env
   set +a
@@ -57,11 +53,58 @@ Start MySQL first. From `backend/`, run the following after building the JAR. Th
 )
 ```
 
-Flyway applies migrations on backend startup. From another terminal, run `curl -i http://127.0.0.1:8080/api/status` to check database readiness. See the [API contract](docs/api.md) for the expected responses. Unit tests for both applications run independently of MySQL.
+Flyway applies migrations on startup. Leave the backend running on `127.0.0.1:8080`.
+
+### 3. Start the frontend
+
+In a separate terminal, run the following from `frontend/`.
+
+```sh
+npm ci
+npm start
+```
+
+Open `http://localhost:4200`. The shell shows **Database: Ready** once its `/api/status` request succeeds through the Angular development proxy.
+
+## Verify database readiness
+
+Check the backend directly and through the Angular development proxy.
+
+```sh
+curl -i http://127.0.0.1:8080/api/status
+curl -i http://localhost:4200/api/status
+```
+
+Both return HTTP `200` with `{"status":"ready"}` when MySQL is reachable. To check recovery in a disposable environment, leave both applications running and stop MySQL from the repository root.
+
+```sh
+docker compose --env-file environment/.env -f infra/compose.yaml stop mysql
+```
+
+Both endpoints return HTTP `503` with `{"status":"unavailable"}` after the backend fails its database query. Reload the browser to see **Database: Unavailable**. Start MySQL again with the same `up -d --wait` command, then reload to verify **Database: Ready**. See the [API contract](docs/api.md) for response details.
+
+To confirm that migration history persists, run this command from the repository root before and after restarting MySQL. The same successful row for `V1__verify_database.sql` should appear both times.
+
+```sh
+docker compose --env-file environment/.env -f infra/compose.yaml exec -T mysql sh -c '
+  MYSQL_PWD="$MYSQL_PASSWORD" mysql --protocol=TCP --host=127.0.0.1 \
+    --user="$MYSQL_USER" --database="$MYSQL_DATABASE" \
+    --execute="SELECT version, script, installed_on, success FROM flyway_schema_history ORDER BY installed_rank;"
+'
+```
+
+## Troubleshooting startup
+
+| Symptom | What to check |
+| --- | --- |
+| The direct `curl` command reports connection refused | Wait for the backend startup to finish and check its terminal for a startup error. Confirm MySQL is healthy before starting the backend. |
+| MySQL reports access denied during backend startup | Launch the backend with the same `environment/.env` used by Compose. The MySQL image initializes credentials when it creates the volume. Editing the file later requires updating the corresponding account in MySQL. |
+| A port is already in use | Check `4200` for Angular, `8080` for the backend, and `3307` for MySQL. For a MySQL port conflict, set a free `MYSQL_PORT` in `environment/.env` and restart Compose and the backend with that file. |
+| Angular loads and the shell shows **Database: Unavailable** | Run both `curl` commands above. If the direct request returns `503`, check MySQL. If only the proxied request fails, check that `npm start` is serving Angular with the development proxy and that the backend is listening on `127.0.0.1:8080`. |
 
 ## Local checks and CI
 
-The [pull-request workflow](.github/workflows/ci.yml) runs **Frontend checks** and **Backend checks** with the same runtimes and commands as local verification. Each job requires its own report with measured production lines and at least 81% unit-test line coverage.
+Both unit-test suites run independently of MySQL. The [CI workflow](.github/workflows/ci.yml) runs **Frontend checks** and **Backend checks** on pull requests. Each job requires its own report with measured production lines and at least 81% unit-test line coverage.
 
 From `frontend/`:
 
