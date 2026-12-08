@@ -50,8 +50,24 @@ logout leaves the client signed out with retry feedback. The login sequence
 always obtains CSRF again before sending credentials.
 
 R1-04 Vitest tests mock HTTP responses and simulate the readable CSRF cookie.
-They do not verify browser handling of Spring's actual cookies; that exercise
-is deferred to R1-05.
+R1-05 additionally verified real browser cookies and Angular-generated CSRF
+headers through the development proxy. The [verification record](verification/r1-authentication.md)
+identifies the exact candidate and separates browser, unit, integration, and
+hosted CI evidence.
+
+Observed on local HTTP: `JSESSIONID` has Path=/, HttpOnly, SameSite=Lax, and
+Secure=false; `XSRF-TOKEN` has Path=/, SameSite=Lax, HttpOnly=false, and
+Secure=false. JavaScript cannot read `JSESSIONID`. Login/logout POSTs generated
+by Angular carried the matching CSRF cookie value in `X-XSRF-TOKEN`.
+
+The HTTPS session-cookie configuration was inspected in the packaged application;
+an HTTPS runtime was not exercised. The Secure flag is not a replacement for TLS.
+With a temporary one-minute idle timeout, 90 seconds without session requests
+produced a session `401` and protected-navigation redirection to sign-in;
+authentication succeeded again afterward. The normal default remains 30 minutes.
+Use HTTPS outside local loopback testing. The browser submits the entered
+password; the server verifies it against a salted BCrypt hash. DevTools can
+display the browser's own request content even when TLS protects network traffic.
 
 ## Role access
 
