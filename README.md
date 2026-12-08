@@ -17,6 +17,8 @@ A single-restaurant application for learning full-stack engineering. The intende
 - [Architecture](docs/architecture.md)
 - [API](docs/api.md)
 - [Roadmap](docs/roadmap.md)
+- [Session authentication decision](docs/decisions/session-authentication.md)
+- [Release 1 verification](docs/verification/r1-authentication.md)
 
 ## Local setup
 
@@ -75,7 +77,9 @@ and provide feedback rather than assuming sign-out succeeded.
 
 The frontend uses Angular Material controls and Tailwind layout utilities. Its
 development proxy forwards relative `/api/**` requests to the backend. R1-04
-tests mock HTTP; real Angular-to-Spring cookie-flow verification is pending R1-05.
+tests mock HTTP. R1-05 also exercised the real Angular-to-Spring cookie flow in
+Chromium; see the [verification record](docs/verification/r1-authentication.md)
+for the candidate SHA, cases, and remaining checks.
 
 ## Verify database readiness
 
@@ -112,6 +116,7 @@ docker compose --env-file environment/.env -f infra/compose.yaml exec -T mysql s
 | MySQL reports access denied during backend startup | Launch the backend with the same `environment/.env` used by Compose. The MySQL image initializes credentials when it creates the volume. Editing the file later requires updating the corresponding account in MySQL. |
 | A port is already in use | Check `4200` for Angular, `8080` for the backend, and `3307` for MySQL. For a MySQL port conflict, set a free `MYSQL_PORT` in `environment/.env` and restart Compose and the backend with that file. |
 | Angular loads and the shell shows **Database: Unavailable** | Run both `curl` commands above. If the direct request returns `503`, check MySQL. If only the proxied request fails, check that `npm start` is serving Angular with the development proxy and that the backend is listening on `127.0.0.1:8080`. |
+| Staff sign-in rejects the configured credentials | Confirm you completed an opt-in provisioning launch against the same database as the normal backend. Merely editing an environment file does not create accounts. Use the exact filename in the launch command, export its settings, and enable bootstrap for that launch. Existing accounts retain their original passwords even if the bootstrap file changes. |
 
 ### Local staff accounts
 
@@ -138,6 +143,42 @@ With MySQL running and the JAR built, run this from `backend/` for the provision
 ```
 
 Both accounts are provisioned in a single transaction. Reusing the same canonical usernames preserves the existing accounts and password hashes. Stop the provisioning launch and use the regular backend command for subsequent starts.
+
+Spring Boot does not automatically read this shell environment file. The regular
+backend command loads only `environment/.env`, so it does not provision staff.
+If you choose a different bootstrap filename, change the sourcing command to match.
+Changing a configured password does not reset an existing account's password.
+
+### Check staff sessions locally
+
+Use only dummy credentials for local HTTP testing. Open a fresh browser window
+at `http://localhost:4200`, then check:
+
+1. Open `/employee` while signed out; expect `/login`. Empty fields show required
+   messages, and an incorrect password shows a generic rejection.
+2. Sign in as employee; expect `/employee`. Refresh; the workspace and identity
+   should be restored. Open `/owner`; expect a forbidden view.
+3. Sign out; expect `/login`. Sign in as owner, refresh, and verify `/employee`
+   is forbidden for that role. Sign out and sign in again as employee.
+4. In the browser Network panel, observe relative auth requests: CSRF bootstrap,
+   form login, fresh CSRF, then session lookup. Successful login/logout return
+   `204`. Never copy request bodies, token values, or cookie values into reports.
+5. To check uncertain logout, stop only the test backend while signed in and
+   select **Sign out**. Expect warning feedback and retained identity. Restart
+   the backend, then select **Check session**; the lost in-memory server session
+   should produce `401` and clear the identity.
+
+The normal idle timeout is 30 minutes. In a disposable environment, launch with
+`SERVER_SERVLET_SESSION_TIMEOUT=1m` before the `java -jar` command, sign in, and
+leave the tab idle without API requests for 90 seconds. The next protected
+navigation should reach sign-in. Remove the override afterward.
+
+The local HTTP session cookie is HttpOnly, SameSite=Lax, and not Secure. The
+`https` Spring profile enables Secure for the session cookie; it does not itself
+configure TLS. Configure HTTPS before exposing the application beyond loopback.
+Seeing your own password in DevTools is expected even with HTTPS. Passwords are
+sent through the protected connection and verified against BCrypt hashes on the
+server; do not replace the login password with a reusable client-generated hash.
 
 ## Local checks and CI
 
