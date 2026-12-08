@@ -2,6 +2,10 @@ mat-toolbar {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 4rem;
+  padding-block: 0.5rem;
 }
 main {
   max-width: 70rem;

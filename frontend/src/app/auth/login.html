@@ -1,0 +1,37 @@
+<section class="mx-auto max-w-sm" aria-labelledby="sign-in-heading">
+  <h1 id="sign-in-heading">Staff sign-in</h1>
+  <p>Sign in to your employee or owner workspace.</p>
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    class="flex flex-col gap-3"
+    [attr.aria-busy]="auth.busy()"
+  >
+    <mat-form-field>
+      <mat-label>Username</mat-label>
+      <input matInput formControlName="username" autocomplete="username" required />
+      @if (form.controls.username.hasError('required')) {
+        <mat-error>Username is required.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Password</mat-label>
+      <input
+        matInput
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        required
+      />
+      @if (form.controls.password.hasError('required')) {
+        <mat-error>Password is required.</mat-error>
+      }
+    </mat-form-field>
+    @if (auth.busy()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Signing in" />
+    }
+    <button mat-flat-button type="submit" [disabled]="auth.busy()">
+      {{ auth.busy() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+</section>
