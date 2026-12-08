@@ -26,6 +26,24 @@ The HTTPS profile requires TLS configuration appropriate to the local setup.
 Other unmatched routes are denied, with `401` for anonymous callers and `403`
 for authenticated callers. Unsafe requests require CSRF validation first.
 
+## Role access
+
+| Route | Guest | Employee | Owner |
+| --- | --- | --- | --- |
+| `GET /api/status` | Public | Public | Public |
+| `GET /api/auth/csrf` | 204 | 204 | 204 |
+| `GET /api/auth/session` | 401 | 200 | 200 |
+| `/api/employee/**` | 401 for reads | Allowed | 403 |
+| `/api/owner/**` | 401 for reads | 403 | Allowed |
+| Unmatched API paths | 401 for reads | 403 | 403 |
+
+Allowed requests proceed to their feature handler. Role-specific business
+handlers are introduced in their feature releases. Unsafe requests require a
+valid CSRF token, including requests from an authorized role. Missing or invalid
+CSRF returns `403` before authorization. Login and logout follow the staff
+session protocol above. An owner account has only owner access, and an employee
+account has only employee access.
+
 ## GET /api/status
 
 Checks whether the running backend can query MySQL. The endpoint requires no authentication and returns `application/json`. In local development, the Angular server forwards the same path to the backend.

@@ -10,6 +10,31 @@
 
 The backend enforces distinct employee and owner permissions. Anonymous access covers public menu browsing and reservation request submission. The local or private demo uses preconfigured tables and preconfigured accounts for both roles.
 
+## API authorization
+
+The account loader maps persisted `EMPLOYEE` to `ROLE_EMPLOYEE` and `OWNER`
+to `ROLE_OWNER`. The production security filter chain requires the corresponding
+authority for each namespace. Each account receives its own role authority.
+
+| API route | Required access |
+| --- | --- |
+| `GET /api/status`, `GET /api/auth/csrf` | Public |
+| `POST /api/auth/login`, `POST /api/auth/logout` | Public with valid CSRF |
+| `GET /api/auth/session` | Authenticated session |
+| `/api/employee/**` | `ROLE_EMPLOYEE` |
+| `/api/owner/**` | `ROLE_OWNER` |
+| All unmatched routes | Denied |
+
+CSRF validation also applies to unsafe requests within either role namespace.
+Anonymous protected reads return `401`, and authenticated callers with the wrong
+role receive `403`, using empty API error bodies. The [API contract](api.md#role-access)
+describes the access matrix. Feature releases introduce the business handlers.
+
+HTTP authorization tests use the production filter chain, isolated staff records
+at the JDBC boundary, and handlers imported only into the test application.
+Maven Failsafe reports these integration results separately from the unit-test
+JaCoCo measurement. `clean verify` runs both suites.
+
 The backend owns reservation, occupancy, order, billing, and payment rules. Persistent operations must maintain the one-open-order-per-table rule under concurrent requests and preserve the one-bill and one-payment constraints. Reporting uses the bill and payment dates defined in the [requirements](requirements.md).
 
 ## Tooling and quality
