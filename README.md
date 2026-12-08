@@ -66,6 +66,17 @@ npm start
 
 Open `http://localhost:4200`. The shell shows **Database: Ready** once its `/api/status` request succeeds through the Angular development proxy.
 
+The **Staff sign-in** link opens `/login`. Use the locally provisioned employee
+or owner account to reach `/employee` or `/owner`. These workspaces contain only
+landing content in R1-04. Refreshing a protected page checks the server session;
+the browser manages the session cookie. Use **Sign out** in the navigation bar
+to end the session. Connection failures leave the last confirmed identity visible
+and provide feedback rather than assuming sign-out succeeded.
+
+The frontend uses Angular Material controls and Tailwind layout utilities. Its
+development proxy forwards relative `/api/**` requests to the backend. R1-04
+tests mock HTTP; real Angular-to-Spring cookie-flow verification is pending R1-05.
+
 ## Verify database readiness
 
 Check the backend directly and through the Angular development proxy.

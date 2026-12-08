@@ -26,6 +26,33 @@ The HTTPS profile requires TLS configuration appropriate to the local setup.
 Other unmatched routes are denied, with `401` for anonymous callers and `403`
 for authenticated callers. Unsafe requests require CSRF validation first.
 
+### Angular client protocol
+
+The client uses relative `/api/auth/*` URLs through the development proxy and
+Angular HttpClient's built-in `XSRF-TOKEN`/`X-XSRF-TOKEN` support. Credentials
+are sent as form fields without trimming the password. Identity is read only
+from the session response and held in memory. Credentials and identity are never
+written to localStorage or sessionStorage; the browser manages cookies.
+
+Sign-in requests run in this order: `GET csrf`, `POST login`, `GET csrf`,
+`GET session`. The client prevents duplicate sign-in and sign-out submissions.
+Successful sign-in routes `EMPLOYEE` to `/employee` and `OWNER` to `/owner`.
+Initial application loading and guarded navigation check `GET session`.
+Session `401` means anonymous or expired; `403` means the check was denied;
+network and service failures leave the last confirmed identity intact and show
+a retry view. Wrong-role navigation displays `/forbidden`.
+
+Sign-out obtains CSRF, sends `POST logout`, and refreshes CSRF afterward.
+Only logout `204` or a session-check `401` clears identity. A failed sign-out
+triggers a session check; an active session or failed check retains the last
+confirmed identity and displays a warning. A token-refresh failure after confirmed
+logout leaves the client signed out with retry feedback. The login sequence
+always obtains CSRF again before sending credentials.
+
+R1-04 Vitest tests mock HTTP responses and simulate the readable CSRF cookie.
+They do not verify browser handling of Spring's actual cookies; that exercise
+is deferred to R1-05.
+
 ## Role access
 
 | Route | Guest | Employee | Owner |

@@ -50,6 +50,8 @@ The human developer has final authority over business requirements and architect
 - Angular HttpClient.
 - Vitest.
 - npm.
+- Angular Material.
+- Tailwind css.
 
 ### Backend
 

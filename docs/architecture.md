@@ -39,6 +39,20 @@ The backend owns reservation, occupancy, order, billing, and payment rules. Pers
 
 ## Tooling and quality
 
+The Angular staff interface uses Material controls and Tailwind utilities for
+layout and spacing. Tailwind runs through PostCSS from a separate CSS entry;
+its Preflight reset is omitted so Material and existing global styles retain
+base element styling.
+
+The signal-backed auth service tracks unknown, anonymous, or authenticated
+session state, the last confirmed server identity, operation progress, and
+feedback. Identity stays in memory and is restored from the server on page load.
+Concurrent restoration requests share an in-flight session check. Login and role
+guards check the session before navigation, redirect expired sessions to login,
+and keep service and permission failures distinct from expiry. The backend
+remains responsible for enforcing permissions. The [API client protocol](api.md#angular-client-protocol)
+describes authentication transitions and uncertain logout outcomes.
+
 The frontend uses Node.js 24.23.0, npm 11.21.3, and Vitest. The Memo backend uses Temurin Java 25 and Spring Boot 4.2.0. Maven Wrapper 3.3.4 pins Maven 3.9.12. Spring Boot manages the backend's JUnit and Mockito versions. JaCoCo 0.8.16 reports coverage across all production classes. Each application must reach at least 81% unit-test line coverage, measured separately.
 
 ## Local integration
