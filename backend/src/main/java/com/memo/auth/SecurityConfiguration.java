@@ -1,7 +1,8 @@
 package com.memo.auth;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
+
+import com.memo.staff.StaffUsername;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +21,7 @@ class SecurityConfiguration {
     @Bean
     UserDetailsService staffUsers(JdbcTemplate jdbc) {
         return supplied -> {
-            String username = supplied.strip().toLowerCase(Locale.ROOT);
+            String username = StaffUsername.canonicalize(supplied);
             var users = jdbc.query("SELECT username, password_hash, role FROM staff_account WHERE username = ?",
                     (row, index) -> User.withUsername(row.getString("username"))
                             .password(row.getString("password_hash"))
