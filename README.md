@@ -59,6 +59,32 @@ Start MySQL first. From `backend/`, run the following after building the JAR. Th
 
 Flyway applies migrations on backend startup. From another terminal, run `curl -i http://127.0.0.1:8080/api/status` to check database readiness. See the [API contract](docs/api.md) for the expected responses. Unit tests for both applications run independently of MySQL.
 
+### Local staff accounts
+
+Staff bootstrap defaults to disabled. To provision an employee and an owner for the local demo, copy the [staff bootstrap example](infra/.env.staff-bootstrap.example) from the repository root.
+
+```sh
+mkdir -p environment
+cp infra/.env.staff-bootstrap.example environment/staff-bootstrap.env
+```
+
+In the ignored `environment/staff-bootstrap.env` file, set `MEMO_STAFF_BOOTSTRAP_ENABLED=true` and fill in all four credential settings. Use shell assignment syntax and quote credentials as needed to preserve their literal characters. Usernames are trimmed and lowercased. They must be distinct, contain 1–64 ASCII letters, digits, periods, underscores, or hyphens, and start with a letter or digit. Supply nonblank passwords of at most 72 UTF-8 bytes.
+
+With MySQL running and the JAR built, run this from `backend/` for the provisioning launch.
+
+```sh
+(
+  set -a
+  . ../environment/.env
+  . ../environment/staff-bootstrap.env
+  set +a
+  unset MYSQL_ROOT_PASSWORD
+  java -jar target/memo-backend-0.0.1-SNAPSHOT.jar
+)
+```
+
+Both accounts are provisioned in a single transaction. Reusing the same canonical usernames preserves the existing accounts and password hashes. Stop the provisioning launch and use the regular backend command for subsequent starts.
+
 ## Local checks and CI
 
 The [pull-request workflow](.github/workflows/ci.yml) runs **Frontend checks** and **Backend checks** with the same runtimes and commands as local verification. Each job requires its own report with measured production lines and at least 81% unit-test line coverage.
