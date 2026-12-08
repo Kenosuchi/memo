@@ -102,6 +102,32 @@ docker compose --env-file environment/.env -f infra/compose.yaml exec -T mysql s
 | A port is already in use | Check `4200` for Angular, `8080` for the backend, and `3307` for MySQL. For a MySQL port conflict, set a free `MYSQL_PORT` in `environment/.env` and restart Compose and the backend with that file. |
 | Angular loads and the shell shows **Database: Unavailable** | Run both `curl` commands above. If the direct request returns `503`, check MySQL. If only the proxied request fails, check that `npm start` is serving Angular with the development proxy and that the backend is listening on `127.0.0.1:8080`. |
 
+### Local staff accounts
+
+Staff bootstrap defaults to disabled. To provision an employee and an owner for the local demo, copy the [staff bootstrap example](infra/.env.staff-bootstrap.example) from the repository root.
+
+```sh
+mkdir -p environment
+cp infra/.env.staff-bootstrap.example environment/staff-bootstrap.env
+```
+
+In the ignored `environment/staff-bootstrap.env` file, set `MEMO_STAFF_BOOTSTRAP_ENABLED=true` and fill in all four credential settings. Use shell assignment syntax and quote credentials as needed to preserve their literal characters. Usernames are trimmed and lowercased. They must be distinct, contain 1–64 ASCII letters, digits, periods, underscores, or hyphens, and start with a letter or digit. Supply nonblank passwords of at most 72 UTF-8 bytes.
+
+With MySQL running and the JAR built, run this from `backend/` for the provisioning launch.
+
+```sh
+(
+  set -a
+  . ../environment/.env
+  . ../environment/staff-bootstrap.env
+  set +a
+  unset MYSQL_ROOT_PASSWORD
+  java -jar target/memo-backend-0.0.1-SNAPSHOT.jar
+)
+```
+
+Both accounts are provisioned in a single transaction. Reusing the same canonical usernames preserves the existing accounts and password hashes. Stop the provisioning launch and use the regular backend command for subsequent starts.
+
 ## Local checks and CI
 
 Both unit-test suites run independently of MySQL. The [CI workflow](.github/workflows/ci.yml) runs **Frontend checks** and **Backend checks** on pull requests. Each job requires its own report with measured production lines and at least 81% unit-test line coverage.
