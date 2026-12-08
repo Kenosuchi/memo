@@ -2,7 +2,6 @@ package com.memo.staff;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -65,7 +64,7 @@ class StaffAccountBootstrap implements ApplicationRunner {
     }
 
     private static String canonicalUsername(String value, String setting) {
-        String username = value.strip().toLowerCase(Locale.ROOT);
+        String username = StaffUsername.canonicalize(value);
         if (!USERNAME_PATTERN.matcher(username).matches()) {
             throw new IllegalStateException("Invalid staff username in " + setting);
         }
