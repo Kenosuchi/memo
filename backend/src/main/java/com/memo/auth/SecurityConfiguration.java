@@ -56,6 +56,8 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/status", "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/session").authenticated()
+                        .requestMatchers("/api/employee/**").hasAuthority("ROLE_EMPLOYEE")
+                        .requestMatchers("/api/owner/**").hasAuthority("ROLE_OWNER")
                         .anyRequest().denyAll())
                 .formLogin(form -> form.loginPage("/api/auth/login")
                         .loginProcessingUrl("/api/auth/login")
