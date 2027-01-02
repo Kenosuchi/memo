@@ -1,6 +1,8 @@
-<section class="mx-auto max-w-sm" aria-labelledby="sign-in-heading">
+<section class="mx-auto w-full max-w-sm" aria-labelledby="sign-in-heading">
   <h1 id="sign-in-heading">Staff sign-in</h1>
-  <p>Sign in to your employee or owner workspace.</p>
+  <p>Use your staff account to access your workspace.</p>
+  <app-auth-feedback />
+  <span role="status" class="sr-only">{{ auth.busy() ? 'Signing in…' : '' }}</span>
   <form
     [formGroup]="form"
     (ngSubmit)="submit()"
@@ -9,27 +11,30 @@
   >
     <mat-form-field>
       <mat-label>Username</mat-label>
-      <input matInput formControlName="username" autocomplete="username" required />
-      @if (form.controls.username.hasError('required')) {
+      <input #usernameInput matInput formControlName="username" autocomplete="username" required />
+      @if (form.controls.username.touched && form.controls.username.hasError('required')) {
         <mat-error>Username is required.</mat-error>
       }
     </mat-form-field>
     <mat-form-field>
       <mat-label>Password</mat-label>
       <input
+        #passwordInput
         matInput
         type="password"
         formControlName="password"
         autocomplete="current-password"
         required
       />
-      @if (form.controls.password.hasError('required')) {
+      @if (form.controls.password.touched && form.controls.password.hasError('required')) {
         <mat-error>Password is required.</mat-error>
       }
     </mat-form-field>
-    @if (auth.busy()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Signing in" />
-    }
+    <div class="progress" aria-hidden="true">
+      @if (auth.busy()) {
+        <mat-progress-bar mode="indeterminate" />
+      }
+    </div>
     <button mat-flat-button type="submit" [disabled]="auth.busy()">
       {{ auth.busy() ? 'Signing in…' : 'Sign in' }}
     </button>

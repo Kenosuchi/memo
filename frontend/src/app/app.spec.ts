@@ -104,7 +104,9 @@ describe('application shell', () => {
       'may still be active',
     );
     expect(fixture.nativeElement.textContent).toContain('staff');
-    const check: HTMLButtonElement = fixture.nativeElement.querySelector('[role="alert"] button');
+    const check: HTMLButtonElement = fixture.nativeElement.querySelector(
+      'app-auth-feedback button',
+    );
     check.click();
     http.expectOne('/api/auth/session').flush(null, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
@@ -133,15 +135,23 @@ describe('application shell', () => {
       .querySelector('form')
       .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     http.expectOne('/api/auth/csrf').flush(null);
-    (await vi.waitFor(() => http.expectOne('/api/auth/login'))).flush(null, {
+    (await vi.waitFor(() => http.expectOne('/api/auth/login'))).flush('private server detail', {
       status,
       statusText: 'Failure',
     });
     await vi.waitFor(() => expect(TestBed.inject(AuthService).busy()).toBe(false));
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+    const alerts = fixture.nativeElement.querySelectorAll('[role="alert"]');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].closest('app-login')).not.toBeNull();
+    expect(alerts[0].textContent).not.toContain('private server detail');
+    expect(alerts[0].textContent).toContain(
       status === 401 ? 'not accepted' : 'Check the connection',
     );
     expect(TestBed.inject(Router).url).toBe('/login');
+    fixture.nativeElement.querySelector('app-login app-auth-feedback button').click();
+    http.expectOne('/api/auth/session').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 });
